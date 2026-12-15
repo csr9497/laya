@@ -35,6 +35,7 @@ try:
         router_questions,
         triage_questions,
     )
+    from hybrid_router import HybridVoiceRouter
     LAYA_AVAILABLE = True
 except ImportError as err:
     print(f"Advertencia: No se pudo importar laya directamente ({err}). Asegúrate de tener el entorno virtual activo.")
@@ -242,10 +243,14 @@ class LayaEngine:
     def __init__(self):
         self._routers: Dict[str, Any] = {}
         self._lock = threading.Lock()
+        self._predict_lock = threading.Lock()
         self._init_error = None
         self.is_ready = True  # Always enabled by default
+        self.warmup_done = False
+        self.loaded_models: list[str] = []
         self.status_message = "Router Laya listo"
         self.device = "cpu"
+        self._hybrid_router = HybridVoiceRouter(predict_lock=self._predict_lock) if LAYA_AVAILABLE else None
 
     def get_router(self, device: str = "cpu") -> Router:
         if device not in self._routers:
@@ -264,8 +269,16 @@ class LayaEngine:
                         except Exception:
                             pass
                         r = Router(device=device)
+                        loaded = []
                         r.load("english")
+                        loaded.append("english")
+                        try:
+                            r.load("multilingual")
+                            loaded.append("multilingual")
+                        except Exception as ml_err:
+                            print(f"⚠️ No se pudo precargar 'multilingual': {ml_err}")
                         self._routers[device] = r
+                        self.loaded_models = loaded
                         self.device = device
                     except Exception as exc:
                         self._init_error = str(exc)
@@ -287,11 +300,20 @@ class LayaEngine:
                 "_ws": {"type": "score", "instructions": "w", "criteria": ["1", "2"]},
                 "_wn": {"type": "noul", "instructions": "w"}
             }
-            r.predict("warmup", warm_q, model="english")
+            with self._predict_lock:
+                r.predict("warmup", warm_q, model="english")
+                if "multilingual" in self.loaded_models:
+                    r.predict("warmup", warm_q, model="multilingual")
+            wiki_count = 0
+            if self._hybrid_router is not None and "multilingual" in self.loaded_models:
+                wiki_count = self._hybrid_router.warm_up(r)
             dt = round((time.perf_counter() - t0) * 1000.0, 1)
             self.is_ready = True
-            self.status_message = f"Listo para inferencia de baja latencia (~130ms) en {device.upper()}"
-            print(f"⚡ Modelo Laya precalentado en device='{device}' ({dt} ms). ¡Servidor listo para uso!")
+            self.warmup_done = True
+            self.status_message = (
+                f"Listo en {device.upper()} (modelos={','.join(self.loaded_models)}, wiki={wiki_count})"
+            )
+            print(f"⚡ Laya precalentado en device='{device}' ({dt} ms) | modelos={self.loaded_models} | wiki={wiki_count}")
         except Exception as e:
             self.status_message = f"Nota de inicialización: {e}"
             self.is_ready = True  # allow queries to proceed even if warm-up had a warning
@@ -368,7 +390,7 @@ class LayaEngine:
         t0 = time.perf_counter()
         try:
             import torch
-            with torch.inference_mode():
+            with self._predict_lock, torch.inference_mode():
                 result = router.predict(state, validated_q, model=model_arg)
         except Exception as exc:
             # Check if it was caused by an incomplete snapshot (e.g. multilingual missing offline)
@@ -379,7 +401,7 @@ class LayaEngine:
                     "Se ejecutó exitosamente el análisis utilizando el modelo local en inglés como respaldo."
                 )
                 import torch
-                with torch.inference_mode():
+                with self._predict_lock, torch.inference_mode():
                     result = router.predict(state, validated_q, model="english")
             else:
                 raise
@@ -396,6 +418,36 @@ class LayaEngine:
             "warning": warning_msg,
             "raw": result,
         }
+
+    def route_voice(
+        self,
+        text: str,
+        call_id: str | None = None,
+        shadow: bool = True,
+        min_similarity: float | None = None,
+        top_k: int = 3,
+        topics: Dict[str, str] | None = None,
+        context: Dict[str, Any] | None = None,
+        device: str = "cpu",
+    ) -> Dict[str, Any]:
+        """Routes a voice transcript through Nivel 0 regex + in-RAM Wiki RAG (mmBERT)."""
+        if self._hybrid_router is None:
+            raise RuntimeError("HybridVoiceRouter no está disponible en este entorno.")
+        router = self.get_router(device=device)
+        return self._hybrid_router.route(
+            router=router,
+            text=text,
+            call_id=call_id,
+            shadow=shadow,
+            min_similarity=min_similarity,
+            top_k=top_k,
+            topics=topics,
+            context=context,
+        )
+
+    def shutdown(self) -> None:
+        if self._hybrid_router is not None:
+            self._hybrid_router.shutdown()
 
 
 # Global engine instance
@@ -484,15 +536,25 @@ class LayaRequestHandler(SimpleHTTPRequestHandler):
 
         # API: Status / Health & Readiness
         if self.path == "/api/status":
+            hybrid = ENGINE._hybrid_router
             return self._send_json({
                 "ready": True,
                 "status": "ready",
+                "warmup_done": ENGINE.warmup_done,
                 "message": ENGINE.status_message,
                 "laya_available": LAYA_AVAILABLE,
-                "cached_model": "convaiinnovations/laya (english)",
+                "cached_model": "convaiinnovations/laya (english, multilingual)",
+                "cached_models": ENGINE.loaded_models,
+                "wiki_ready": bool(hybrid and hybrid.is_wiki_ready),
+                "wiki_entries": hybrid.wiki_count if hybrid else 0,
+                "shadow": hybrid.get_shadow_status()["stats"] if hybrid else {},
                 "device": ENGINE.device,
                 "python_version": sys.version,
             })
+
+        if self.path == "/api/voice/shadow":
+            hybrid = ENGINE._hybrid_router
+            return self._send_json(hybrid.get_shadow_status() if hybrid else {"stats": {}, "recent": []})
 
         return super().do_GET()
 
@@ -526,6 +588,46 @@ class LayaRequestHandler(SimpleHTTPRequestHandler):
                 return self._send_json({"success": False, "error": str(ve)}, 400)
             except Exception as exc:
                 return self._send_json({"success": False, "error": f"Error en la predicción de Laya: {str(exc)}"}, 500)
+
+        if self.path == "/api/voice/route":
+            try:
+                content_len = int(self.headers.get("Content-Length", 0))
+                if content_len == 0:
+                    return self._send_json({"success": False, "error": "Cuerpo de solicitud vacío"}, 400)
+
+                post_data = self.rfile.read(content_len).decode("utf-8")
+                payload = json.loads(post_data)
+
+                text = payload.get("text") if payload.get("text") is not None else payload.get("state")
+                if not text or not str(text).strip():
+                    return self._send_json({"success": False, "error": "El campo 'text' es obligatorio."}, 400)
+
+                call_id = payload.get("call_id")
+                shadow = bool(payload.get("shadow", True))
+                min_similarity = payload.get("min_similarity")
+                top_k = payload.get("top_k", 3)
+                topics = payload.get("topics")
+                context = payload.get("context")
+                device_choice = payload.get("device", "cpu")
+
+                result = ENGINE.route_voice(
+                    text=str(text),
+                    call_id=str(call_id) if call_id is not None else None,
+                    shadow=shadow,
+                    min_similarity=float(min_similarity) if min_similarity is not None else None,
+                    top_k=int(top_k) if top_k is not None else 3,
+                    topics=topics if isinstance(topics, dict) else None,
+                    context=context if isinstance(context, dict) else None,
+                    device=device_choice,
+                )
+                return self._send_json(result)
+
+            except json.JSONDecodeError:
+                return self._send_json({"success": False, "error": "JSON malformado en la petición."}, 400)
+            except ValueError as ve:
+                return self._send_json({"success": False, "error": str(ve)}, 400)
+            except Exception as exc:
+                return self._send_json({"success": False, "error": f"Error en el router de voz: {str(exc)}"}, 500)
 
         self.send_error(404, "Endpoint no encontrado")
 
@@ -579,6 +681,7 @@ def main():
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n🛑 Deteniendo servidor...")
+        ENGINE.shutdown()
         httpd.shutdown()
 
 

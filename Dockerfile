@@ -22,7 +22,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 # Copy application source code
-COPY app.py ./
+COPY app.py hybrid_router.py wiki_entries.json ./
 COPY static ./static
 
 # Expose HTTP port

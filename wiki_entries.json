@@ -1,0 +1,170 @@
+[
+  {
+    "label": "consulta_carta",
+    "text": "¿Tienen ceviche, lomo saltado, pollo a la brasa o alitas hoy?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Qué ingredientes lleva este plato? ¿Tiene maní, gluten o alérgenos?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Pica mucho o es suave? ¿Viene con papas o ensalada?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Hacen delivery hasta mi distrito y cuánto cuesta el envío?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Cuál es su horario de atención hoy?"
+  },
+  {
+    "label": "mejores_opciones",
+    "text": "No sé qué pedir, somos varios y queremos algo para compartir."
+  },
+  {
+    "label": "mejores_opciones",
+    "text": "Está un poco caro, ¿tienen algo más económico o algún combo?"
+  },
+  {
+    "label": "mejores_opciones",
+    "text": "Estoy viendo qué elegir, ¿qué promoción me conviene más?"
+  },
+  {
+    "label": "mejores_opciones",
+    "text": "Si ya no tienen esa bebida o plato, ¿qué alternativa parecida recomiendan?"
+  },
+  {
+    "label": "mejores_opciones",
+    "text": "Espera, mejor quiero ver qué otra opción tienen."
+  },
+  {
+    "label": "pedido",
+    "text": "Mándame 12 alitas BBQ para delivery a mi dirección, estoy apurado."
+  },
+  {
+    "label": "pedido",
+    "text": "Quiero pedir una docena de alitas mitad BBQ mitad maracuyá sin ají."
+  },
+  {
+    "label": "pedido",
+    "text": "Ponme dos hamburguesas, mejor una clásica y una royal para llevar."
+  },
+  {
+    "label": "pedido",
+    "text": "Voy a pedir un combo familiar y pago con Yape cuando llegue."
+  },
+  {
+    "label": "pedido",
+    "text": "Quiero pedir comida para mi casa pero necesito ayuda para hacer el pedido."
+  },
+  {
+    "label": "pedido",
+    "text": "Agrégame una gaseosa más y confírmame el pedido."
+  },
+  {
+    "label": "estado_o_cambio",
+    "text": "Hice un pedido hace rato, ¿ya salió de cocina o cuánto falta?"
+  },
+  {
+    "label": "estado_o_cambio",
+    "text": "Acabo de pedir pero puse mal la dirección, ¿puedo cambiarla?"
+  },
+  {
+    "label": "estado_o_cambio",
+    "text": "Ya confirmé mi pedido hace minutos, ¿puedo agregarle o quitarle algo?"
+  },
+  {
+    "label": "estado_o_cambio",
+    "text": "¿En qué estado está mi orden?"
+  },
+  {
+    "label": "escalar",
+    "text": "Llevo esperando mucho tiempo mi pedido y nadie me responde."
+  },
+  {
+    "label": "escalar",
+    "text": "Mi comida llegó fría y faltaron cosas, necesito una solución urgente."
+  },
+  {
+    "label": "escalar",
+    "text": "Qué increíble servicio ah, una hora esperando y ni avisan nada."
+  },
+  {
+    "label": "escalar",
+    "text": "Quiero presentar un reclamo por mi orden."
+  },
+  {
+    "label": "fuera_de_tema",
+    "text": "¿A cuánto está el tipo de cambio del dólar hoy en Lima?"
+  },
+  {
+    "label": "fuera_de_tema",
+    "text": "¿A qué hora juega la selección peruana de fútbol y en qué canal?"
+  },
+  {
+    "label": "fuera_de_tema",
+    "text": "Cuéntame un chiste o ayúdame con mi tarea de matemáticas."
+  },
+  {
+    "label": "fuera_de_tema",
+    "text": "¿Cómo va el clima o las noticias políticas de hoy?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Qué platos tienen en la carta hoy? ¿Qué tienen de pollo?"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "¿Cuánto cuesta el pollo a la brasa o cuánto está cada plato?"
+  },
+  {
+    "label": "pedido",
+    "text": "Quiero pedir un pollo a la brasa con papas fritas y ensalada."
+  },
+  {
+    "label": "pedido",
+    "text": "Dame un pollo a la brasa para llevar por favor."
+  },
+  {
+    "label": "pedido",
+    "text": "Mándame un lomo saltado con papas y una chicha morada."
+  },
+  {
+    "label": "consulta_carta",
+    "text": "qué tienen de pollo"
+  },
+  {
+    "label": "consulta_carta",
+    "text": "cuánto cuesta el pollo a la brasa"
+  },
+  {
+    "label": "fast_ack",
+    "text": "No gracias"
+  },
+  {
+    "label": "fast_ack",
+    "text": "No, solo eso"
+  },
+  {
+    "label": "fast_ack",
+    "text": "Nada más"
+  },
+  {
+    "label": "fast_ack",
+    "text": "Eso es todo"
+  },
+  {
+    "label": "pedido",
+    "text": "Pago con Yape. Sí, confírmalo por favor."
+  },
+  {
+    "label": "pedido",
+    "text": "Pago con Plin o tarjeta, confirma mi pedido."
+  },
+  {
+    "label": "pedido",
+    "text": "Voy a pagar en efectivo con billete de 100, necesito vuelto."
+  }
+]
